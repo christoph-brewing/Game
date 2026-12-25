@@ -1,0 +1,139 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable Hardened Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidBoundedStringList(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen && (arr.size() == 0 || (arr[0] is string && arr[0].size() <= 64));
+    }
+
+    function isValidAgentProfile(data) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'highScore', 'credits', 'streak', 'lastClaimDate',
+          'completedLevels', 'trophies', 'unlockedGadgets', 'totalDronesDefeated',
+          'preferredTheme', 'preferredDevice', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'highScore', 'credits', 'streak', 'lastClaimDate',
+          'completedLevels', 'trophies', 'unlockedGadgets', 'totalDronesDefeated',
+          'preferredTheme', 'preferredDevice', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 40
+        && data.highScore is number && data.highScore >= 0 && data.highScore <= 10000000
+        && data.credits is number && data.credits >= 0 && data.credits <= 10000000
+        && data.streak is number && data.streak >= 0 && data.streak <= 10000
+        && data.lastClaimDate is string && data.lastClaimDate.size() <= 20
+        && isValidBoundedStringList(data.completedLevels, 20)
+        && isValidBoundedStringList(data.trophies, 30)
+        && isValidBoundedStringList(data.unlockedGadgets, 10)
+        && data.totalDronesDefeated is number && data.totalDronesDefeated >= 0 && data.totalDronesDefeated <= 1000000
+        && data.preferredTheme in ['neon', 'colorful']
+        && data.preferredDevice in ['pc', 'mobile']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLeaderboardEntry(data) {
+      return data.keys().hasAll([
+          'uid', 'agentName', 'score', 'trophiesCount', 'streak', 'deviceMode', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'agentName', 'score', 'trophiesCount', 'streak', 'deviceMode', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.agentName is string && data.agentName.size() >= 1 && data.agentName.size() <= 40
+        && data.score is number && data.score >= 0 && data.score <= 10000000
+        && data.trophiesCount is number && data.trophiesCount >= 0 && data.trophiesCount <= 100
+        && data.streak is number && data.streak >= 0 && data.streak <= 10000
+        && data.deviceMode in ['pc', 'mobile']
+        && data.updatedAt is timestamp;
+    }
+
+    // Connection check document
+    match /test/{docId} {
+      allow get: if docId == 'connection';
+    }
+
+    // Private Agent Profile (Owner-only)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isVerifiedUser()
+        && isOwner(userId)
+        && isValidAgentProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isVerifiedUser()
+        && isOwner(userId)
+        && isValidAgentProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'highScore', 'credits', 'streak', 'lastClaimDate',
+          'completedLevels', 'trophies', 'unlockedGadgets', 'totalDronesDefeated',
+          'preferredTheme', 'preferredDevice', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // Public Leaderboard (Non-PII, Owner-writable)
+    match /leaderboard/{userId} {
+      allow get: if isValidId(userId)
+        && existing().uid is string
+        && existing().score >= 0;
+      allow list: if existing().uid is string
+        && existing().agentName is string
+        && existing().score >= 0;
+      allow create: if isValidId(userId)
+        && isVerifiedUser()
+        && isOwner(userId)
+        && isValidLeaderboardEntry(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isVerifiedUser()
+        && isOwner(userId)
+        && isValidLeaderboardEntry(incoming())
+        && incoming().uid == existing().uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'agentName', 'score', 'trophiesCount', 'streak', 'deviceMode', 'updatedAt'
+        ]);
+      allow delete: if isValidId(userId) && isVerifiedUser() && isOwner(userId);
+    }
+  }
+}

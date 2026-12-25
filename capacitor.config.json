@@ -1,0 +1,6 @@
+{
+  "appId": "com.sektionnull.metrophysics",
+  "appName": "Sektion Null",
+  "webDir": "dist",
+  "bundledWebRuntime": false
+}

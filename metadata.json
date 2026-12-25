@@ -1,0 +1,6 @@
+{
+  "name": "Web & Game Studio",
+  "description": "Erstelle interaktive Spiele und moderne Webseiten direkt im Browser.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

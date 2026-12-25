@@ -1,0 +1,31 @@
+{
+  "id": "/",
+  "name": "Sektion Null: Metro Physics",
+  "short_name": "Sektion Null",
+  "description": "Physik- & Rätsel-Agentenspiel mit Schwerkraft, Schleich-Aufträgen, Bossen und Clans.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#020617",
+  "theme_color": "#020617",
+  "icons": [
+    {
+      "src": "/pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

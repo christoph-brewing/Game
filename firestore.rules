@@ -1,0 +1,527 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable Hardened Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdminEmail() {
+      return isVerifiedUser() && request.auth.token.email.lower() == 'felix.brewing@gmail.com';
+    }
+
+    function isAllowedDisplayName(name) {
+      return name is string
+        && name.size() >= 1
+        && name.size() <= 40
+        && (
+          isAdminEmail() ||
+          !name.lower().matches('.*admin.*|^(root|moderator|mod|support|system)$')
+        );
+    }
+
+    function isValidBoundedStringList(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen && (arr.size() == 0 || (arr[0] is string && arr[0].size() <= 64));
+    }
+
+    function isValidAgentProfile(data) {
+      return data.keys().hasAll([
+          'uid', 'usernameHash', 'passwordHash', 'displayName', 'isAdmin',
+          'highScore', 'credits', 'gems', 'streak', 'lostStreak',
+          'streakLostForSeason', 'seasonPassUnlocked', 'lastClaimDate',
+          'seasonalTrees', 'claimedEventTiers', 'completedLevels', 'stealthMissions',
+          'trophies', 'unlockedCharacters', 'equippedCharacter', 'unlockedArmors',
+          'equippedArmor', 'unlockedWeapons', 'equippedWeapon', 'unlockedPowers',
+          'equippedPower', 'unlockedGadgets', 'unlockedPets', 'equippedPet',
+          'totalDronesDefeated', 'totalSteals', 'preferredTheme', 'preferredDevice',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'usernameHash', 'passwordHash', 'displayName', 'isAdmin',
+          'highScore', 'credits', 'gems', 'streak', 'lostStreak',
+          'streakLostForSeason', 'seasonPassUnlocked', 'lastClaimDate',
+          'seasonalTrees', 'claimedEventTiers', 'completedLevels', 'stealthMissions',
+          'trophies', 'unlockedCharacters', 'equippedCharacter', 'unlockedArmors',
+          'equippedArmor', 'unlockedWeapons', 'equippedWeapon', 'unlockedPowers',
+          'equippedPower', 'unlockedGadgets', 'unlockedPets', 'equippedPet',
+          'totalDronesDefeated', 'totalSteals', 'preferredTheme', 'preferredDevice',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.usernameHash is string && data.usernameHash.size() <= 64
+        && data.passwordHash is string && data.passwordHash.size() <= 64
+        && isAllowedDisplayName(data.displayName)
+        && data.isAdmin is bool
+        && (data.isAdmin == false || isAdminEmail())
+        && data.highScore is number && data.highScore >= 0 && data.highScore <= 10000000
+        && data.credits is number && data.credits >= 0 && data.credits <= 10000000
+        && data.gems is number && data.gems >= 0 && data.gems <= 1000000
+        && data.streak is number && data.streak >= 0 && data.streak <= 10000
+        && data.lostStreak is number && data.lostStreak >= 0 && data.lostStreak <= 10000
+        && data.streakLostForSeason is bool
+        && data.seasonPassUnlocked is bool
+        && data.lastClaimDate is string && data.lastClaimDate.size() <= 20
+        && data.seasonalTrees is number && data.seasonalTrees >= 0 && data.seasonalTrees <= 1000
+        && isValidBoundedStringList(data.claimedEventTiers, 10)
+        && isValidBoundedStringList(data.completedLevels, 25)
+        && isValidBoundedStringList(data.stealthMissions, 25)
+        && isValidBoundedStringList(data.trophies, 30)
+        && isValidBoundedStringList(data.unlockedCharacters, 15)
+        && data.equippedCharacter is string && data.equippedCharacter.size() <= 40
+        && isValidBoundedStringList(data.unlockedArmors, 15)
+        && data.equippedArmor is string && data.equippedArmor.size() <= 40
+        && isValidBoundedStringList(data.unlockedWeapons, 15)
+        && data.equippedWeapon is string && data.equippedWeapon.size() <= 40
+        && isValidBoundedStringList(data.unlockedPowers, 15)
+        && data.equippedPower is string && data.equippedPower.size() <= 40
+        && isValidBoundedStringList(data.unlockedGadgets, 15)
+        && isValidBoundedStringList(data.unlockedPets, 15)
+        && data.equippedPet is string && data.equippedPet.size() <= 40
+        && data.totalDronesDefeated is number && data.totalDronesDefeated >= 0 && data.totalDronesDefeated <= 1000000
+        && data.totalSteals is number && data.totalSteals >= 0 && data.totalSteals <= 1000000
+        && data.preferredTheme in ['neon', 'colorful']
+        && data.preferredDevice in ['pc', 'mobile']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLeaderboardEntry(data) {
+      return data.keys().hasAll([
+          'uid', 'agentName', 'score', 'trophiesCount', 'streak', 'deviceMode', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'agentName', 'score', 'trophiesCount', 'streak', 'deviceMode', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && isAllowedDisplayName(data.agentName)
+        && data.score is number && data.score >= 0 && data.score <= 10000000
+        && data.trophiesCount is number && data.trophiesCount >= 0 && data.trophiesCount <= 100
+        && data.streak is number && data.streak >= 0 && data.streak <= 10000
+        && data.deviceMode in ['pc', 'mobile']
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidClan(data) {
+      return data.keys().hasAll([
+          'id', 'name', 'tag', 'leaderUid', 'leaderName', 'description',
+          'minRankIndex', 'isOpen', 'memberCount', 'power',
+          'isKingAlliance', 'kingName', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'name', 'tag', 'leaderUid', 'leaderName', 'description',
+          'minRankIndex', 'isOpen', 'memberCount', 'power',
+          'isKingAlliance', 'kingName', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.leaderUid)
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 40
+        && data.tag is string && data.tag.size() >= 2 && data.tag.size() <= 8
+        && isAllowedDisplayName(data.leaderName)
+        && data.description is string && data.description.size() <= 200
+        && data.minRankIndex is number && data.minRankIndex >= 0 && data.minRankIndex <= 10
+        && data.isOpen is bool
+        && data.memberCount is number && data.memberCount >= 1 && data.memberCount <= 50
+        && data.power is number && data.power >= 0 && data.power <= 10000000
+        && data.isKingAlliance is bool
+        && data.kingName is string && data.kingName.size() <= 40
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidClanMember(data) {
+      return data.keys().hasAll(['uid', 'agentName', 'rankTitle', 'rankIndex', 'role', 'joinedAt'])
+        && data.keys().hasOnly(['uid', 'agentName', 'rankTitle', 'rankIndex', 'role', 'joinedAt'])
+        && isValidId(data.uid)
+        && isAllowedDisplayName(data.agentName)
+        && data.rankTitle is string && data.rankTitle.size() >= 1 && data.rankTitle.size() <= 40
+        && data.rankIndex is number && data.rankIndex >= 0 && data.rankIndex <= 10
+        && data.role in ['leader', 'officer', 'member']
+        && data.joinedAt is timestamp;
+    }
+
+    function isValidClanRequest(data) {
+      return data.keys().hasAll(['uid', 'agentName', 'rankTitle', 'rankIndex', 'status', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'agentName', 'rankTitle', 'rankIndex', 'status', 'createdAt'])
+        && isValidId(data.uid)
+        && isAllowedDisplayName(data.agentName)
+        && data.rankTitle is string && data.rankTitle.size() >= 1 && data.rankTitle.size() <= 40
+        && data.rankIndex is number && data.rankIndex >= 0 && data.rankIndex <= 10
+        && data.status == 'pending'
+        && data.createdAt is timestamp;
+    }
+
+    function isValidClanMessage(data) {
+      return data.keys().hasAll(['id', 'uid', 'senderName', 'text', 'floor', 'x', 'createdAt'])
+        && data.keys().hasOnly(['id', 'uid', 'senderName', 'text', 'floor', 'x', 'createdAt'])
+        && isValidId(data.id)
+        && isValidId(data.uid)
+        && isAllowedDisplayName(data.senderName)
+        && data.text is string && data.text.size() >= 1 && data.text.size() <= 160
+        && data.floor is number && data.floor >= -2 && data.floor <= 5
+        && data.x is number && data.x >= 0 && data.x <= 5000
+        && data.createdAt is timestamp;
+    }
+
+    function isValidWorldSpeech(data) {
+      return data.keys().hasAll(['id', 'uid', 'senderName', 'quarter', 'floor', 'x', 'text', 'createdAt'])
+        && data.keys().hasOnly(['id', 'uid', 'senderName', 'quarter', 'floor', 'x', 'text', 'createdAt'])
+        && isValidId(data.id)
+        && isValidId(data.uid)
+        && isAllowedDisplayName(data.senderName)
+        && data.quarter in ['hq', 'harbor', 'training', 'council', 'bunker', 'portal']
+        && data.floor is number && data.floor >= -2 && data.floor <= 5
+        && data.x is number && data.x >= 0 && data.x <= 5000
+        && data.text is string && data.text.size() >= 1 && data.text.size() <= 140
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAuctionListing(data) {
+      return data.keys().hasAll([
+          'id', 'sellerUid', 'sellerName', 'itemKind', 'itemId', 'itemTitle',
+          'rarity', 'priceGold', 'highestBidGold', 'highestBidderUid',
+          'highestBidderName', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'sellerUid', 'sellerName', 'itemKind', 'itemId', 'itemTitle',
+          'rarity', 'priceGold', 'highestBidGold', 'highestBidderUid',
+          'highestBidderName', 'status', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.sellerUid)
+        && isAllowedDisplayName(data.sellerName)
+        && data.itemKind in ['weapon', 'armor', 'power', 'character', 'artifact']
+        && data.itemId is string && data.itemId.size() >= 1 && data.itemId.size() <= 40
+        && data.itemTitle is string && data.itemTitle.size() >= 1 && data.itemTitle.size() <= 60
+        && data.rarity in ['Selten', 'Episch', 'Legendär']
+        && data.priceGold is number && data.priceGold >= 1 && data.priceGold <= 1000000
+        && data.highestBidGold is number && data.highestBidGold >= 0 && data.highestBidGold <= 1000000
+        && data.highestBidderUid is string && data.highestBidderUid.size() <= 128
+        && data.highestBidderName is string && data.highestBidderName.size() <= 40
+        && data.status in ['open', 'sold', 'cancelled']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Connection check document
+    match /test/{docId} {
+      allow get: if docId == 'connection';
+    }
+
+    // Private Agent Profile (Owner-only)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isVerifiedUser()
+        && isOwner(userId)
+        && isValidAgentProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isVerifiedUser()
+        && isOwner(userId)
+        && isValidAgentProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'usernameHash', 'passwordHash', 'displayName', 'isAdmin',
+          'highScore', 'credits', 'gems', 'streak', 'lostStreak',
+          'streakLostForSeason', 'seasonPassUnlocked', 'lastClaimDate',
+          'seasonalTrees', 'claimedEventTiers', 'completedLevels', 'stealthMissions',
+          'trophies', 'unlockedCharacters', 'equippedCharacter', 'unlockedArmors',
+          'equippedArmor', 'unlockedWeapons', 'equippedWeapon', 'unlockedPowers',
+          'equippedPower', 'unlockedGadgets', 'unlockedPets', 'equippedPet',
+          'totalDronesDefeated', 'totalSteals', 'preferredTheme', 'preferredDevice',
+          'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // Public Leaderboard (Non-PII, Owner-writable)
+    match /leaderboard/{userId} {
+      allow get: if isValidId(userId)
+        && existing().uid is string
+        && existing().score >= 0;
+      allow list: if existing().uid is string
+        && existing().agentName is string
+        && existing().score >= 0;
+      allow create: if isValidId(userId)
+        && isVerifiedUser()
+        && isOwner(userId)
+        && isValidLeaderboardEntry(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isVerifiedUser()
+        && isOwner(userId)
+        && isValidLeaderboardEntry(incoming())
+        && incoming().uid == existing().uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'agentName', 'score', 'trophiesCount', 'streak', 'deviceMode', 'updatedAt'
+        ]);
+      allow delete: if isValidId(userId) && isVerifiedUser() && isOwner(userId);
+    }
+
+    // Public Clans (Brawl-Stars style guilds + King alliances)
+    match /clans/{clanId} {
+      allow get: if isValidId(clanId)
+        && existing().leaderUid is string
+        && existing().name is string;
+      allow list: if existing().leaderUid is string
+        && existing().name is string
+        && existing().memberCount >= 1;
+      allow create: if isValidId(clanId)
+        && isVerifiedUser()
+        && isValidClan(incoming())
+        && incoming().id == clanId
+        && incoming().leaderUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(clanId)
+        && isVerifiedUser()
+        && isValidClan(incoming())
+        && incoming().id == existing().id
+        && incoming().leaderUid == existing().leaderUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            existing().leaderUid == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'tag', 'description', 'minRankIndex', 'isOpen',
+              'memberCount', 'power', 'isKingAlliance', 'kingName', 'updatedAt'
+            ])
+          )
+          ||
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'memberCount', 'power', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isValidId(clanId)
+        && isVerifiedUser()
+        && (existing().leaderUid == request.auth.uid || isAdminEmail());
+
+      // Clan Members subcollection (Master Gate via parent clan)
+      match /members/{userId} {
+        allow get: if isValidId(clanId)
+          && isValidId(userId)
+          && exists(/databases/$(database)/documents/clans/$(clanId))
+          && existing().uid is string;
+        allow list: if exists(/databases/$(database)/documents/clans/$(clanId))
+          && existing().uid is string;
+        allow create: if isValidId(clanId)
+          && isValidId(userId)
+          && isVerifiedUser()
+          && exists(/databases/$(database)/documents/clans/$(clanId))
+          && isValidClanMember(incoming())
+          && incoming().uid == userId
+          && incoming().joinedAt == request.time
+          && (
+            get(/databases/$(database)/documents/clans/$(clanId)).data.leaderUid == request.auth.uid
+            || (
+              userId == request.auth.uid
+              && incoming().role == 'member'
+              && get(/databases/$(database)/documents/clans/$(clanId)).data.isOpen == true
+            )
+          );
+        allow update: if isValidId(clanId)
+          && isValidId(userId)
+          && isVerifiedUser()
+          && exists(/databases/$(database)/documents/clans/$(clanId))
+          && isValidClanMember(incoming())
+          && incoming().uid == existing().uid
+          && incoming().joinedAt == existing().joinedAt
+          && (
+            (
+              get(/databases/$(database)/documents/clans/$(clanId)).data.leaderUid == request.auth.uid
+              && incoming().diff(existing()).affectedKeys().hasOnly(['role', 'rankTitle', 'rankIndex', 'agentName'])
+            )
+            || (
+              userId == request.auth.uid
+              && incoming().diff(existing()).affectedKeys().hasOnly(['rankTitle', 'rankIndex', 'agentName'])
+            )
+          );
+        allow delete: if isValidId(clanId)
+          && isValidId(userId)
+          && isVerifiedUser()
+          && exists(/databases/$(database)/documents/clans/$(clanId))
+          && (
+            userId == request.auth.uid
+            || get(/databases/$(database)/documents/clans/$(clanId)).data.leaderUid == request.auth.uid
+          );
+      }
+
+      // Clan Join Requests subcollection
+      match /requests/{userId} {
+        allow get: if isValidId(clanId)
+          && isValidId(userId)
+          && isSignedIn()
+          && exists(/databases/$(database)/documents/clans/$(clanId))
+          && (
+            userId == request.auth.uid
+            || get(/databases/$(database)/documents/clans/$(clanId)).data.leaderUid == request.auth.uid
+          );
+        allow list: if isSignedIn()
+          && exists(/databases/$(database)/documents/clans/$(clanId))
+          && (
+            existing().uid == request.auth.uid
+            || get(/databases/$(database)/documents/clans/$(clanId)).data.leaderUid == request.auth.uid
+          );
+        allow create: if isValidId(clanId)
+          && isValidId(userId)
+          && isVerifiedUser()
+          && isOwner(userId)
+          && exists(/databases/$(database)/documents/clans/$(clanId))
+          && isValidClanRequest(incoming())
+          && incoming().uid == request.auth.uid
+          && incoming().createdAt == request.time;
+        allow delete: if isValidId(clanId)
+          && isValidId(userId)
+          && isVerifiedUser()
+          && exists(/databases/$(database)/documents/clans/$(clanId))
+          && (
+            userId == request.auth.uid
+            || get(/databases/$(database)/documents/clans/$(clanId)).data.leaderUid == request.auth.uid
+          );
+      }
+
+      // Clan Live Chat messages (Master Gate: member or leader)
+      match /messages/{messageId} {
+        allow get: if isValidId(clanId)
+          && isValidId(messageId)
+          && isSignedIn()
+          && exists(/databases/$(database)/documents/clans/$(clanId))
+          && (
+            exists(/databases/$(database)/documents/clans/$(clanId)/members/$(request.auth.uid))
+            || get(/databases/$(database)/documents/clans/$(clanId)).data.leaderUid == request.auth.uid
+          );
+        allow list: if isSignedIn()
+          && exists(/databases/$(database)/documents/clans/$(clanId))
+          && existing().uid is string
+          && (
+            exists(/databases/$(database)/documents/clans/$(clanId)/members/$(request.auth.uid))
+            || get(/databases/$(database)/documents/clans/$(clanId)).data.leaderUid == request.auth.uid
+          );
+        allow create: if isValidId(clanId)
+          && isValidId(messageId)
+          && isVerifiedUser()
+          && exists(/databases/$(database)/documents/clans/$(clanId))
+          && (
+            exists(/databases/$(database)/documents/clans/$(clanId)/members/$(request.auth.uid))
+            || get(/databases/$(database)/documents/clans/$(clanId)).data.leaderUid == request.auth.uid
+          )
+          && isValidClanMessage(incoming())
+          && incoming().id == messageId
+          && incoming().uid == request.auth.uid
+          && incoming().createdAt == request.time;
+        allow delete: if isValidId(clanId)
+          && isValidId(messageId)
+          && isVerifiedUser()
+          && (
+            existing().uid == request.auth.uid
+            || get(/databases/$(database)/documents/clans/$(clanId)).data.leaderUid == request.auth.uid
+          );
+      }
+    }
+
+    // Living World Proximity Speech Bubbles
+    match /world_speech/{msgId} {
+      allow get: if isValidId(msgId)
+        && existing().uid is string
+        && existing().text is string;
+      allow list: if existing().uid is string
+        && existing().quarter is string
+        && existing().text is string;
+      allow create: if isValidId(msgId)
+        && isVerifiedUser()
+        && isValidWorldSpeech(incoming())
+        && incoming().id == msgId
+        && incoming().uid == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow delete: if isValidId(msgId)
+        && isVerifiedUser()
+        && (existing().uid == request.auth.uid || isAdminEmail());
+    }
+
+    // Rare Equipment Auction House
+    match /auctions/{auctionId} {
+      allow get: if isValidId(auctionId)
+        && existing().sellerUid is string
+        && existing().itemTitle is string;
+      allow list: if existing().sellerUid is string
+        && existing().itemTitle is string
+        && existing().priceGold >= 1;
+      allow create: if isValidId(auctionId)
+        && isVerifiedUser()
+        && isValidAuctionListing(incoming())
+        && incoming().id == auctionId
+        && incoming().sellerUid == request.auth.uid
+        && incoming().status == 'open'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(auctionId)
+        && isVerifiedUser()
+        && isValidAuctionListing(incoming())
+        && incoming().id == existing().id
+        && incoming().sellerUid == existing().sellerUid
+        && incoming().itemKind == existing().itemKind
+        && incoming().itemId == existing().itemId
+        && incoming().itemTitle == existing().itemTitle
+        && incoming().rarity == existing().rarity
+        && incoming().priceGold == existing().priceGold
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            existing().sellerUid == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+            && incoming().status == 'cancelled'
+          )
+          || (
+            existing().status == 'open'
+            && request.auth.uid != existing().sellerUid
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'highestBidGold', 'highestBidderUid', 'highestBidderName', 'status', 'updatedAt'
+            ])
+            && incoming().highestBidderUid == request.auth.uid
+            && incoming().highestBidGold >= existing().highestBidGold
+            && incoming().status in ['open', 'sold']
+          )
+        );
+      allow delete: if isValidId(auctionId)
+        && isVerifiedUser()
+        && (existing().sellerUid == request.auth.uid || isAdminEmail());
+    }
+  }
+}

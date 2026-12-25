@@ -1,0 +1,408 @@
+{
+  "entities": {
+    "AgentProfile": {
+      "title": "AgentProfile",
+      "description": "Owner-only agent progression, loadout, seasonal event state, pets, and preferences.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the agent.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "usernameHash": {
+          "type": "string",
+          "description": "SHA-256 hash of custom username.",
+          "maxLength": 64
+        },
+        "passwordHash": {
+          "type": "string",
+          "description": "Salted SHA-256 hash of custom password.",
+          "maxLength": 64
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Agent codename displayed in HQ.",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "isAdmin": {
+          "type": "boolean",
+          "description": "True only for verified owner admin email."
+        },
+        "highScore": {
+          "type": "number",
+          "description": "Best cumulative score across missions."
+        },
+        "credits": {
+          "type": "number",
+          "description": "Earned agency salary credits."
+        },
+        "gems": {
+          "type": "number",
+          "description": "Rare gemstone currency."
+        },
+        "streak": {
+          "type": "number",
+          "description": "Consecutive daily login streak."
+        },
+        "lostStreak": {
+          "type": "number",
+          "description": "Previous streak stored before miss for recovery."
+        },
+        "streakLostForSeason": {
+          "type": "boolean",
+          "description": "Whether the streak is locked for the current season."
+        },
+        "seasonPassUnlocked": {
+          "type": "boolean",
+          "description": "Whether the endless seasonal daily streak is unlocked."
+        },
+        "lastClaimDate": {
+          "type": "string",
+          "description": "YYYY-MM-DD of the last claimed daily reward.",
+          "maxLength": 20
+        },
+        "seasonalTrees": {
+          "type": "number",
+          "description": "Collected seasonal winter trees."
+        },
+        "claimedEventTiers": {
+          "type": "array",
+          "description": "Claimed seasonal milestone IDs."
+        },
+        "completedLevels": {
+          "type": "array",
+          "description": "Completed mission IDs."
+        },
+        "stealthMissions": {
+          "type": "array",
+          "description": "Missions completed undetected."
+        },
+        "trophies": {
+          "type": "array",
+          "description": "Unlocked trophy IDs."
+        },
+        "unlockedCharacters": {
+          "type": "array",
+          "description": "Owned playable characters."
+        },
+        "equippedCharacter": {
+          "type": "string",
+          "description": "Currently active character ID.",
+          "maxLength": 40
+        },
+        "unlockedArmors": {
+          "type": "array",
+          "description": "Owned armor IDs."
+        },
+        "equippedArmor": {
+          "type": "string",
+          "description": "Currently equipped armor ID.",
+          "maxLength": 40
+        },
+        "unlockedWeapons": {
+          "type": "array",
+          "description": "Owned pistol/weapon IDs."
+        },
+        "equippedWeapon": {
+          "type": "string",
+          "description": "Currently equipped pistol/weapon ID.",
+          "maxLength": 40
+        },
+        "unlockedPowers": {
+          "type": "array",
+          "description": "Owned substance magic power IDs."
+        },
+        "equippedPower": {
+          "type": "string",
+          "description": "Currently equipped substance magic power ID.",
+          "maxLength": 40
+        },
+        "unlockedGadgets": {
+          "type": "array",
+          "description": "Owned physics gadget IDs."
+        },
+        "unlockedPets": {
+          "type": "array",
+          "description": "Unlocked companion pet IDs."
+        },
+        "equippedPet": {
+          "type": "string",
+          "description": "Currently equipped companion pet ID.",
+          "maxLength": 40
+        },
+        "totalDronesDefeated": {
+          "type": "number",
+          "description": "Total security drones defeated."
+        },
+        "totalSteals": {
+          "type": "number",
+          "description": "Total secret items stolen or terminals hacked."
+        },
+        "preferredTheme": {
+          "type": "string",
+          "description": "Visual theme mode.",
+          "enum": ["neon", "colorful"],
+          "maxLength": 20
+        },
+        "preferredDevice": {
+          "type": "string",
+          "description": "Preferred control layout.",
+          "enum": ["pc", "mobile"],
+          "maxLength": 20
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation server timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update server timestamp."
+        }
+      },
+      "required": [
+        "uid",
+        "usernameHash",
+        "passwordHash",
+        "displayName",
+        "isAdmin",
+        "highScore",
+        "credits",
+        "gems",
+        "streak",
+        "lostStreak",
+        "streakLostForSeason",
+        "seasonPassUnlocked",
+        "lastClaimDate",
+        "seasonalTrees",
+        "claimedEventTiers",
+        "completedLevels",
+        "stealthMissions",
+        "trophies",
+        "unlockedCharacters",
+        "equippedCharacter",
+        "unlockedArmors",
+        "equippedArmor",
+        "unlockedWeapons",
+        "equippedWeapon",
+        "unlockedPowers",
+        "equippedPower",
+        "unlockedGadgets",
+        "unlockedPets",
+        "equippedPet",
+        "totalDronesDefeated",
+        "totalSteals",
+        "preferredTheme",
+        "preferredDevice",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public non-PII agent entry on the global agency leaderboard.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "agentName": {
+          "type": "string",
+          "description": "Public agent codename.",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "score": {
+          "type": "number",
+          "description": "Total agency score."
+        },
+        "trophiesCount": {
+          "type": "number",
+          "description": "Number of unlocked trophies."
+        },
+        "streak": {
+          "type": "number",
+          "description": "Current daily streak count."
+        },
+        "deviceMode": {
+          "type": "string",
+          "description": "Device used.",
+          "enum": ["pc", "mobile"],
+          "maxLength": 20
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp."
+        }
+      },
+      "required": [
+        "uid",
+        "agentName",
+        "score",
+        "trophiesCount",
+        "streak",
+        "deviceMode",
+        "updatedAt"
+      ]
+    },
+    "Clan": {
+      "title": "Clan",
+      "description": "Public Brawl-Stars-style guild/clan hub with optional King Federation status.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "tag": { "type": "string", "minLength": 2, "maxLength": 8 },
+        "leaderUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "leaderName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "description": { "type": "string", "maxLength": 200 },
+        "minRankIndex": { "type": "number" },
+        "isOpen": { "type": "boolean" },
+        "memberCount": { "type": "number" },
+        "power": { "type": "number" },
+        "isKingAlliance": { "type": "boolean" },
+        "kingName": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "name", "tag", "leaderUid", "leaderName", "description",
+        "minRankIndex", "isOpen", "memberCount", "power",
+        "isKingAlliance", "kingName", "createdAt", "updatedAt"
+      ]
+    },
+    "ClanMember": {
+      "title": "ClanMember",
+      "description": "Member entry inside a clan.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "agentName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "rankTitle": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "rankIndex": { "type": "number" },
+        "role": { "type": "string", "enum": ["leader", "officer", "member"], "maxLength": 20 },
+        "joinedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "agentName", "rankTitle", "rankIndex", "role", "joinedAt"]
+    },
+    "ClanRequest": {
+      "title": "ClanRequest",
+      "description": "Pending membership application for a clan.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "agentName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "rankTitle": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "rankIndex": { "type": "number" },
+        "status": { "type": "string", "enum": ["pending"], "maxLength": 20 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "agentName", "rankTitle", "rankIndex", "status", "createdAt"]
+    },
+    "ClanMessage": {
+      "title": "ClanMessage",
+      "description": "Live clan chat message with spatial coordinates.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "text": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "floor": { "type": "number" },
+        "x": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "uid", "senderName", "text", "floor", "x", "createdAt"]
+    },
+    "WorldSpeech": {
+      "title": "WorldSpeech",
+      "description": "Live proximity speech bubble spoken in the living world.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "quarter": { "type": "string", "enum": ["hq", "harbor", "training", "council", "bunker", "portal"], "maxLength": 20 },
+        "floor": { "type": "number" },
+        "x": { "type": "number" },
+        "text": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "uid", "senderName", "quarter", "floor", "x", "text", "createdAt"]
+    },
+    "AuctionListing": {
+      "title": "AuctionListing",
+      "description": "Rare equipment auction house listing settled in Gold.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sellerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sellerName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "itemKind": { "type": "string", "enum": ["weapon", "armor", "power", "character", "artifact"], "maxLength": 20 },
+        "itemId": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "itemTitle": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "rarity": { "type": "string", "enum": ["Selten", "Episch", "Legendär"], "maxLength": 20 },
+        "priceGold": { "type": "number" },
+        "highestBidGold": { "type": "number" },
+        "highestBidderUid": { "type": "string", "maxLength": 128 },
+        "highestBidderName": { "type": "string", "maxLength": 40 },
+        "status": { "type": "string", "enum": ["open", "sold", "cancelled"], "maxLength": 20 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "sellerUid", "sellerName", "itemKind", "itemId", "itemTitle",
+        "rarity", "priceGold", "highestBidGold", "highestBidderUid",
+        "highestBidderName", "status", "createdAt", "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/AgentProfile"
+      },
+      "description": "Owner-only agent profile and progression state."
+    },
+    "/leaderboard/{userId}": {
+      "schema": {
+        "$ref": "#/entities/LeaderboardEntry"
+      },
+      "description": "Public non-PII leaderboard rankings."
+    },
+    "/clans/{clanId}": {
+      "schema": { "$ref": "#/entities/Clan" },
+      "description": "Public Brawl-Stars-style guild hubs."
+    },
+    "/clans/{clanId}/members/{userId}": {
+      "schema": { "$ref": "#/entities/ClanMember" },
+      "description": "Members of a guild/clan."
+    },
+    "/clans/{clanId}/requests/{userId}": {
+      "schema": { "$ref": "#/entities/ClanRequest" },
+      "description": "Membership join requests for closed clans."
+    },
+    "/clans/{clanId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ClanMessage" },
+      "description": "Live clan chat messages."
+    },
+    "/world_speech/{msgId}": {
+      "schema": { "$ref": "#/entities/WorldSpeech" },
+      "description": "Live proximity speech bubbles in the living world."
+    },
+    "/auctions/{auctionId}": {
+      "schema": { "$ref": "#/entities/AuctionListing" },
+      "description": "Auction house listings for rare gear."
+    }
+  }
+}
